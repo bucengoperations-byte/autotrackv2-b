@@ -450,6 +450,54 @@
 
   /* ------------------------------------------------------------ RECEIPTS */
   var recState = { status: 'all' };
+  // Each event stands on its month's shelf as a cover with a chrome object, picked from words in the event's name.
+  var TINTS = ['lime', 'orange', 'sky', 'lav', 'pink'], shelfOpen = '', shelfAt = {};
+  var OBJECTS = [['cup', /recogni|award|champion|intram|sport|cup\b|quiz|contest|compet/i], ['key', /turn ?over|oath|induct|elect|general assembly/i], ['compass', /fresh|embark|orient|welcome|camp|tour|trip|visit/i], ['zap', /kick ?off|riot|concert|party|night|fest|bunyag/i], ['hat', /engineer|week|booth|build|site|expo|seminar|train/i]];
+  function objectFor(name) { var hit = OBJECTS.filter(function (o) { return o[1].test(name); })[0]; return hit ? hit[0] : 'star'; }
+  function shelf(key, items, tint, mi) {
+    var g = clone('tpl-month'), lab = monthLabel(key), n = items.length, rail = $('.rail', g), row = $('.rail__in', g), sum = items.reduce(function (s, x) { return s + (Number(x.cashOut) || 0); }, 0);
+    var at = Math.min(shelfAt[key] || 0, n - 1), hold = 0, covs = [], toggle = $('.tray__b', g), paper = $('.drawer', g), prev = $('.turn__p', g), next = $('.turn__f', g), id = 'paper-' + key;
+    $('h2', g).textContent = lab.name; $('.sum', g).textContent = n === 1 ? '1 event · ' + lab.year : n + ' events · ' + peso(sum, true);
+    g.style.setProperty('--i', String(mi)); $('.turn', g).hidden = n < 2; g.classList.toggle('is-many', n > 1); paper.id = id; toggle.setAttribute('aria-controls', id);
+    items.forEach(function (x, i) {
+      var c = clone('tpl-cov'), st = statusInfo(x.status);
+      c.setAttribute('data-t', tint[x.no]); c.setAttribute('aria-label', x.event + ', ' + peso(x.cashOut, 'auto') + ', ' + st.label + '. Show receipts');
+      $('img', c).setAttribute('src', 'img/' + objectFor(x.event) + '.webp'); $('.cov__t', c).textContent = x.event; c.classList.toggle('is-long', x.event.length > 34); setPill($('.pill', c), st);
+      c.addEventListener('click', function () { if (i === at) return setOpen(shelfOpen !== key); go(i); setOpen(true); });
+      covs.push(c); row.appendChild(c);
+    });
+    function draw() {
+      var x = items[at], lines = (x.lines || []).slice().sort(function (a, b) { return (Number(b.amount) || 0) - (Number(a.amount) || 0); }), box = $('.paper__l', g), note = $('.paper__n', g), add = 0; box.textContent = '';
+      covs.forEach(function (c, i) { c.classList.toggle('is-on', i === at); });
+      g.setAttribute('data-t', tint[x.no]); $('.tray__a', g).textContent = peso(x.cashOut, true); $('.turn__n', g).textContent = (at + 1) + ' of ' + n; prev.disabled = at === 0; next.disabled = at === n - 1;
+      var put = function (k, v) { var l = clone('tpl-pl'); $('span', l).textContent = k; $('b', l).textContent = peso(v); box.appendChild(l); }, keep = lines.length > 4 ? 3 : lines.length, rest = 0;
+      lines.forEach(function (l, i) { var v = Number(l.amount) || 0; add += v; if (i < keep) put(l.item || 'Receipt', v); else rest += v; });
+      if (lines.length > keep) put((lines.length - keep) + ' more receipts', rest);
+      $('h3', g).textContent = x.event; $('.paper__t b', g).textContent = peso(x.cashOut);
+      note.textContent = !lines.length ? 'The items are in the full report.' : Math.abs(add - (Number(x.cashOut) || 0)) > 0.5 ? 'The items add up to ' + peso(add) + '. The full report explains the total.' : ''; note.hidden = !note.textContent;
+      $('.paper .btn', g).setAttribute('href', '#/report/' + encodeURIComponent(x.no)); mark();
+    }
+    function mark() { var o = shelfOpen === key; g.classList.toggle('is-open', o); toggle.setAttribute('aria-expanded', String(o)); $('span', toggle).textContent = o ? 'Close' : 'See receipts'; covs.forEach(function (c, i) { c.setAttribute('aria-expanded', String(o && i === at)); }); }
+    function setOpen(o) { shelfOpen = o ? key : ''; $$('#months .month').forEach(function (m) { m.dispatchEvent(new Event('at-shelf')); });
+      if (o) setTimeout(function () {                                                        // keep the whole receipt clear of the bottom menu
+        var low = paper.getBoundingClientRect().bottom - (innerHeight - (window.innerWidth >= 900 ? 24 : 96)), top = g.getBoundingClientRect().top - 8;
+        if (low > 0 && top > 0) window.scrollBy({ top: Math.min(low, top), behavior: calm ? 'auto' : 'smooth' });
+      }, calm ? 0 : 460);
+    }
+    function go(i) {
+      at = shelfAt[key] = Math.max(0, Math.min(n - 1, i)); draw(); hold = Date.now() + 700;
+      rail.scrollTo({ left: covs[at].offsetLeft - covs[0].offsetLeft, behavior: calm ? 'auto' : 'smooth' });
+    }
+    g.addEventListener('at-shelf', mark); toggle.addEventListener('click', function () { setOpen(shelfOpen !== key); });
+    prev.addEventListener('click', function () { go(at - 1); }); next.addEventListener('click', function () { go(at + 1); });
+    rail.addEventListener('scroll', function () {                                             // a swipe picks the event; the arrows pick it themselves
+      if (Date.now() < hold) return;
+      var max = rail.scrollWidth - rail.clientWidth, i = max > 40 ? Math.round(rail.scrollLeft / max * (n - 1)) : at;
+      if (i !== at) { at = shelfAt[key] = i; draw(); }
+    }, { passive: true });
+    draw(); if (at) requestAnimationFrame(function () { rail.scrollLeft = covs[at].offsetLeft - covs[0].offsetLeft; });
+    return g;
+  }
   function renderReceipts(d, quiet) {
     var r = d.report || {}, reps = allReports(d), backed = reps.reduce(function (s, x) { return s + (Number(x.cashOut) || 0); }, 0), out = Number(r.outflow) || 0;
     if (quiet) text('rec-h', peso(backed, true)); else countUp(byId('rec-h'), Math.round(backed), function (v) { return peso(v, true); });
@@ -462,21 +510,15 @@
     [['all', 'All']].concat([['approved', 'Approved'], ['pending', 'Under review'], ['submitted', 'Submitted']].filter(function (s) { return counts[s[0]]; })).forEach(function (s) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = s[1] + ' · ' + (s[0] === 'all' ? reps.length : counts[s[0]]);
       b.setAttribute('aria-pressed', String(recState.status === s[0]));
-      b.addEventListener('click', function () { recState.status = s[0]; renderReceipts(d, true); var f = $('.chip[aria-pressed="true"]', chips); if (f) f.focus({ preventScroll: true }); });
+      b.addEventListener('click', function () { recState.status = s[0]; shelfOpen = ''; shelfAt = {}; renderReceipts(d, true); var f = $('.chip[aria-pressed="true"]', chips); if (f) f.focus({ preventScroll: true }); });
       chips.appendChild(b);
     });
     chips.hidden = !reps.length;
-    var box = byId('months'); box.textContent = '';
-    (d.months || []).slice().reverse().forEach(function (m) {
-      var items = m.reports.filter(function (x) { return recState.status === 'all' || statusInfo(x.status).key === recState.status; }); if (!items.length) return;
-      var g = clone('tpl-month'), lab = monthLabel(m.key), sum = items.reduce(function (s, x) { return s + (Number(x.cashOut) || 0); }, 0);
-      $('h2', g).textContent = lab.name; $('.sum', g).textContent = items.length === 1 ? '1 report, ' + lab.year : items.length + ' reports, ' + peso(sum, true);
-      items.forEach(function (x) {
-        var a = clone('tpl-rep'), st = statusInfo(x.status);
-        a.setAttribute('href', '#/report/' + encodeURIComponent(x.no)); a.classList.toggle('is-ok', st.key === 'approved');
-        $('.rep__t', a).textContent = x.event; $('.rep__a', a).textContent = peso(x.cashOut, 'auto'); setPill($('.pill', a), st); g.appendChild(a);
-      });
-      box.appendChild(g);
+    var box = byId('months'); box.textContent = ''; box.classList.toggle('is-new', !quiet); var nth = 0, tint = {};
+    (d.months || []).slice().reverse().forEach(function (m) { m.reports.forEach(function (x) { tint[x.no] = TINTS[nth++ % TINTS.length]; }); });
+    (d.months || []).slice().reverse().forEach(function (m, mi) {
+      var items = m.reports.filter(function (x) { return recState.status === 'all' || statusInfo(x.status).key === recState.status; });
+      if (items.length) box.appendChild(shelf(m.key, items, tint, mi));
     });
     text('r-empty-txt', reps.length ? 'Only reports the treasurer has published appear here.' : 'No liquidation reports are published yet. They appear here once the treasurer publishes them.');
   }

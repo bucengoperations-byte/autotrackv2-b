@@ -336,8 +336,13 @@
 <template id="tpl-li"><div class="li"><span class="k"></span><span class="v"></span></div></template>
 <template id="tpl-dept"><div class="dept"><i class="dept__f"></i><span class="n"></span><span class="p"><b class="type"></b><small></small></span></div></template>
 <template id="tpl-update"><li><time></time><span><a></a><span class="b"></span></span></li></template>
-<template id="tpl-month"><section class="month"><div class="month__h"><h2 class="type"></h2><span class="sum"></span></div></section></template>
-<template id="tpl-rep"><a class="rep"><span class="split"><b class="rep__t"></b><span class="pill"><svg class="i" viewBox="0 0 24 24"><path d=""/></svg><span class="st"></span></span></span><span class="split"><span class="type rep__a"></span><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></span></a></template>
+<template id="tpl-month"><section class="month">
+  <div class="month__h"><div><h2 class="type"></h2><span class="sum"></span></div><div class="turn" hidden><button type="button" class="turn__p" aria-label="Previous event"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="turn__n" aria-live="polite"></span><button type="button" class="turn__f" aria-label="Next event"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+  <div class="shelf"><div class="rail"><div class="rail__in"></div></div><div class="tray"><i class="screw"></i><b class="type tray__a"></b><button type="button" class="tray__b"><span></span><svg class="i" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button></div></div>
+  <div class="drawer"><div class="drawer__in"><div class="paper"><h3></h3><div class="paper__l"></div><div class="paper__t"><span>Total</span><b class="type"></b></div><p class="paper__n" hidden></p><a class="btn">Open full report<svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></a></div></div></div>
+</section></template>
+<template id="tpl-cov"><button type="button" class="cov"><span class="cov__c"><img alt="" loading="lazy"><span class="type cov__t"></span><span class="pill"><svg class="i" viewBox="0 0 24 24"><path d=""/></svg><span class="st"></span></span></span></button></template>
+<template id="tpl-pl"><div class="pl"><span></span><b></b></div></template>
 <template id="tpl-q">
   <fieldset class="q"><legend><span class="qn"></span><span class="qt"></span></legend><div class="likert" role="radiogroup"></div><span class="ferr"></span></fieldset>
 </template>
